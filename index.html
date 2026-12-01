@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>高校受験レスキュー：英数国 基礎ブースト</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f1e4d" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="受験レスキュー" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            math: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          animation: {
+            'pop': 'pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+            'shake': 'shake 0.35s ease-in-out',
+            'fade-in': 'fadeIn 0.25s ease-out',
+          },
+          keyframes: {
+            pop: {
+              '0%': { transform: 'scale(0.92)', opacity: '0.6' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+            shake: {
+              '0%, 100%': { transform: 'translateX(0)' },
+              '25%': { transform: 'translateX(-6px)' },
+              '75%': { transform: 'translateX(6px)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'translateY(6px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* きれいな分数表示用 */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      vertical-align: middle;
+      text-align: center;
+      font-size: 0.88em;
+      line-height: 1.1;
+      margin: 0 0.15em;
+    }
+    .frac > span:first-child {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 0.2em 0.05em;
+    }
+    .frac > span:last-child {
+      padding: 0.05em 0.2em 0;
+    }
+    /* 連立方程式の左カッコ */
+    .sys-eq {
+      display: inline-flex;
+      align-items: center;
+      text-align: left;
+    }
+    .sys-brace {
+      font-size: 2.8rem;
+      font-weight: 300;
+      line-height: 1;
+      margin-right: 0.25rem;
+      user-select: none;
+    }
+    /* 計算メモ用キャンバス */
+    #scratchpad-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    /* 紙吹雪キャンバス */
+    #confetti-canvas {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- 紙吹雪エフェクト用キャンバス -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+      <button onclick="goHome()" class="flex items-center gap-2 text-left group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+          <i class="fa-solid fa-rocket text-sm"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight text-slate-900 dark:text-white">高校受験レスキュー</h1>
+          <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium leading-none">英数国 基礎ブースト</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <!-- コンボ表示 -->
+        <div id="header-combo" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold">
+          <i class="fa-solid fa-fire"></i>
+          <span id="header-combo-count">0</span>連続
+        </div>
+        <!-- ダークモード切替 -->
+        <button onclick="toggleDarkMode()" aria-label="テーマ切り替え" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors">
+          <i id="theme-icon" class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツコンテナ -->
+  <main id="app-root" class="max-w-3xl mx-auto px-4 py-5 pb-16">
+    <!-- JSでビューを動的に描画 -->
+  </main>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-bold shadow-lg opacity-0 pointer-events-none transition-all duration-300">
+    通知メッセージ
+  </div>
+
+  <!-- カスタム確認モーダル（alert/confirmの代わり） -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 dark:border-slate-700 animate-pop">
+      <h3 id="modal-title" class="text-lg font-bold mb-2 text-slate-900 dark:text-white">確認</h3>
+      <p id="modal-desc" class="text-sm text-slate-600 dark:text-slate-300 mb-5 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 transition">キャンセル</button>
+        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 状態管理 & localStorage 永続化
+    // =========================================================================
+    const STORAGE_KEY = 'juken_rescue_v1';
+    const DAILY_GOAL = 10;
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    const defaultState = {
+      darkMode: false,
+      todayDate: getTodayStr(),
+      todaySolved: 0,
+      totalSolved: 0,
+      currentCombo: 0,
+      bestCombo: 0,
+      sessionLength: 5, // 5問 or 10問
+      stats: {
+        math: { correct: 0, total: 0 },
+        english: { correct: 0, total: 0 },
+        japanese: { correct: 0, total: 0 }
+      },
+      weakList: [] // { id, subject, category, type, prompt, subPrompt, audioText, options, answer, words, hint, explanation }
+    };
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        const merged = {
+          ...structuredClone(defaultState),
+          ...parsed,
+          stats: {
+            math: { ...defaultState.stats.math, ...(parsed.stats?.math || {}) },
+            english: { ...defaultState.stats.english, ...(parsed.stats?.english || {}) },
+            japanese: { ...defaultState.stats.japanese, ...(parsed.stats?.japanese || {}) },
+          },
+          weakList: Array.isArray(parsed.weakList) ? parsed.weakList : []
+        };
+        // 日付が変わっていたら今日の解答数をリセット
+        const today = getTodayStr();
+        if (merged.todayDate !== today) {
+          merged.todayDate = today;
+          merged.todaySolved = 0;
+        }
+        return merged;
+      } catch (e) {
+        console.error('State load error:', e);
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('State save error:', e);
+      }
+    }
+
+    // =========================================================================
+    // 2. テーマ・トースト・モーダル・音声・紙吹雪ユーティリティ
+    // =========================================================================
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (appState.darkMode) {
+        html.classList.add('dark');
+        if (icon) icon.className = 'fa-solid fa-sun text-amber-400';
+      } else {
+        html.classList.remove('dark');
+        if (icon) icon.className = 'fa-solid fa-moon';
+      }
+    }
+
+    function toggleDarkMode() {
+      appState.darkMode = !appState.darkMode;
+      saveState();
+      applyTheme();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', 'translate-y-2');
+      }, 2400);
+    }
+
+    let modalCallback = null;
+    function openModal(title, desc, onConfirm) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-desc').textContent = desc;
+      modalCallback = onConfirm;
+      const modal = document.getElementById('custom-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modalCallback = null;
+    }
+
+    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+      if (typeof modalCallback === 'function') modalCallback();
+      closeModal();
+    });
+
+    function speakEnglish(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('お使いのブラウザは音声読み上げに対応していません');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = 0.9;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        showToast('音声の再生に失敗しました');
+      }
+    }
+
+    function updateHeaderCombo() {
+      const box = document.getElementById('header-combo');
+      const cnt = document.getElementById('header-combo-count');
+      if (appState.currentCombo >= 2) {
+        box.classList.remove('hidden');
+        box.classList.add('flex');
+        cnt.textContent = appState.currentCombo;
+      } else {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }
+    }
+
+    // 紙吹雪アニメーション
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#4f46e5', '#14b8a6', '#f59e0b', '#ec4899', '#3b82f6'];
+      const particles = Array.from({ length: 70 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 120,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 6,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 2.5 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      let frame = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let active = false;
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          if (p.y < canvas.height + 30) active = true;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        frame++;
+        if (active && frame < 150) {
+          requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      tick();
+    }
+
+    // =========================================================================
+    // 3. 数学：動的生成エンジン（大問1・計算レスキュー）
+    // =========================================================================
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    function fmtNum(n) {
+      return n < 0 ? `−${Math.abs(n)}` : `${n}`;
+    }
+    function fmtSigned(n) {
+      return n < 0 ? `− ${Math.abs(n)}` : `+ ${n}`;
+    }
+    function fmtCoeffX(a, v = 'x') {
+      if (a === 1) return v;
+      if (a === -1) return `−${v}`;
+      return `${fmtNum(a)}${v}`;
+    }
+    function fmtTerm(a, v = 'x') {
+      if (a === 0) return '';
+      if (a === 1) return `+ ${v}`;
+      if (a === -1) return `− ${v}`;
+      return a > 0 ? `+ ${a}${v}` : `− ${Math.abs(a)}${v}`;
+    }
+
+    function buildUniqueOptions(correctStr, distractors) {
+      const set = new Set([correctStr]);
+      for (const d of distractors) {
+        if (set.size >= 4) break;
+        if (d !== undefined && d !== null && d !== '' && !set.has(d)) {
+          set.add(d);
+        }
+      }
+      let fallbackOffset = 1;
+      while (set.size < 4) {
+        const num = parseInt(correctStr.replace('−', '-'), 10);
+        if (!isNaN(num)) {
+          set.add(fmtNum(num + fallbackOffset));
+          if (set.size < 4) set.add(fmtNum(num - fallbackOffset));
+        } else {
+          set.add(`${correctStr} (${fallbackOffset})`);
+        }
+        fallbackOffset++;
+      }
+      return shuffle(Array.from(set));
+    }
+
+    // 3-1. 正負の数の計算（中1）
+    function genMathSigned() {
+      const pattern = randInt(1, 3);
+      let prompt = '', ans = 0, hint = '', exp = '', distractors = [];
+
+      if (pattern === 1) {
+        // a + b × (-c)
+        const a = randInt(-9, 9);
+        const b = pick([2, 3, 4, 5, 6, -2, -3, -4]);
+        const c = pick([-2, -3, -4, -5, 2, 3, 4]);
+        const prod = b * c;
+        ans = a + prod;
+        const bStr = b < 0 ? `(${fmtNum(b)})` : `${b}`;
+        const cStr = c < 0 ? `(${fmtNum(c)})` : `${c}`;
+        prompt = `${fmtNum(a)} + ${bStr} × ${cStr}`;
+        hint = 'たし算より「かけ算」を先に計算しよう！符号（＋と−）の組み合わせに注意。';
+        exp = `① 先にかけ算を計算します： ${bStr} × ${cStr} = ${fmtNum(prod)}<br>② 次にたし算をします： ${fmtNum(a)} + (${fmtNum(prod)}) = <strong>${fmtNum(ans)}</strong>`;
+        distractors = [
+          fmtNum((a + b) * c),
+          fmtNum(a - prod),
+          fmtNum(-ans),
+          fmtNum(ans + 2)
+        ];
+      } else if (pattern === 2) {
+        // (-a)² - b × c
+        const a = randInt(2, 5);
+        const isParen = Math.random() < 0.5;
+        const sq = isParen ? a * a : -(a * a);
+        const b = randInt(2, 5);
+        const c = pick([-2, -3, 2, 3]);
+        const prod = b * c;
+        ans = sq - prod;
+        const sqText = isParen ? `(−${a})²` : `−${a}²`;
+        const cStr = c < 0 ? `(${fmtNum(c)})` : `${c}`;
+        prompt = `${sqText} − ${b} × ${cStr}`;
+        hint = isParen
+          ? `(−${a})² は (−${a})×(−${a}) なのでプラスになるよ！`
+          : `−${a}² は −(${a}×${a}) なのでマイナスになるよ！カッコの有無に注意。`;
+        exp = `① 累乗を計算します： ${sqText} = ${fmtNum(sq)}<br>② かけ算を計算します： ${b} × ${cStr} = ${fmtNum(prod)}<br>③ ひき算をします： ${fmtNum(sq)} − (${fmtNum(prod)}) = <strong>${fmtNum(ans)}</strong>`;
+        distractors = [
+          fmtNum(-sq - prod),
+          fmtNum(sq + prod),
+          fmtNum(-sq + prod),
+          fmtNum(ans - 2)
+        ];
+      } else {
+        // a - (b - c) ÷ d
+        const d = pick([2, 3, 4, -2, -3]);
+        const q = pick([-4, -3, -2, 2, 3, 4]);
+        const diff = d * q;
+        const b = randInt(-6, 8);
+        const c = b - diff;
+        const a = randInt(-8, 10);
+        ans = a - q;
+        const cPart = c < 0 ? `+ ${Math.abs(c)}` : `− ${c}`;
+        const dStr = d < 0 ? `(${fmtNum(d)})` : `${d}`;
+        prompt = `${fmtNum(a)} − (${fmtNum(b)} ${cPart}) ÷ ${dStr}`;
+        hint = '①カッコの中 → ②わり算 → ③ひき算 の順番で計算しよう！';
+        exp = `① カッコの中： ${fmtNum(b)} ${cPart} = ${fmtNum(diff)}<br>② わり算： (${fmtNum(diff)}) ÷ ${dStr} = ${fmtNum(q)}<br>③ ひき算： ${fmtNum(a)} − (${fmtNum(q)}) = <strong>${fmtNum(ans)}</strong>`;
+        distractors = [
+          fmtNum(a + q),
+          fmtNum(-a - q),
+          fmtNum(ans + 1),
+          fmtNum(ans - 2)
+        ];
+      }
+
+      const ansStr = fmtNum(ans);
+      return {
+        id: `math_signed_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        subject: 'math',
+        category: '正負の数の計算',
+        type: 'choice',
+        prompt: `次の計算をしなさい。<div class="text-2xl sm:text-3xl font-extrabold font-math mt-3 tracking-wide">${prompt}</div>`,
+        options: buildUniqueOptions(ansStr, distractors),
+        answer: ansStr,
+        hint,
+        explanation: exp
+      };
+    }
+
+    // 3-2. 一次方程式（中1：必ず整数解）
+    function genMathLinear() {
+      const pattern = randInt(1, 2);
+      let prompt = '', x = 0, hint = '', exp = '', distractors = [];
+
+      if (pattern === 1) {
+        // ax + b = cx + d
+        x = randInt(-6, 7);
+        const a = pick([2, 3, 4, 5, 6, 7]);
+        let c = pick([1, 2, 3, -1, -2]);
+        while (a === c) c = pick([1, 2, -1]);
+        const b = randInt(-9, 9);
+        const d = (a - c) * x + b;
+        const lhs = `${fmtCoeffX(a)} ${b === 0 ? '' : fmtSigned(b)}`;
+        const rhs = `${fmtCoeffX(c)} ${d === 0 ? '' : fmtSigned(d)}`;
+        prompt = `${lhs} = ${rhs}`;
+        const diffCoeff = a - c;
+        const diffConst = d - b;
+        hint = 'xのついた項は左辺に、数字だけの項は右辺に「移項」しよう。移項すると符号が逆になるよ！';
+        exp = `① xの項を左辺、数字を右辺に移項します：<br>${fmtCoeffX(a)} ${fmtTerm(-c)} = ${fmtNum(d)} ${fmtSigned(-b)}<br>② 両辺をまとめます： ${fmtCoeffX(diffCoeff)} = ${fmtNum(diffConst)}<br>③ 両辺を ${diffCoeff} でわると： <strong>x = ${fmtNum(x)}</strong>`;
+        distractors = [
+          `x = ${fmtNum(-x)}`,
+          `x = ${fmtNum(x + 2)}`,
+          `x = ${fmtNum(x - 1)}`,
+          `x = ${fmtNum(x + 1)}`
+        ];
+      } else {
+        // a(x + b) = cx + d
+        x = randInt(-5, 6);
+        const a = pick([2, 3, 4]);
+        const b = pick([-3, -2, -1, 1, 2, 3, 4]);
+        const c = pick([1, 2, -1]);
+        const actualA = a === c ? a + 1 : a;
+        const d = actualA * (x + b) - c * x;
+        const rhs = `${fmtCoeffX(c)} ${d === 0 ? '' : fmtSigned(d)}`;
+        prompt = `${actualA}(x ${fmtSigned(b)}) = ${rhs}`;
+        const expandedConst = actualA * b;
+        const diffCoeff = actualA - c;
+        const diffConst = d - expandedConst;
+        hint = 'まずカッコを外す（分配法則）ところからスタートしよう！';
+        exp = `① カッコを外します： ${actualA}x ${fmtSigned(expandedConst)} = ${rhs}<br>② 移項して整理します： ${fmtCoeffX(diffCoeff)} = ${fmtNum(diffConst)}<br>③ 両辺を ${diffCoeff} でわると： <strong>x = ${fmtNum(x)}</strong>`;
+        distractors = [
+          `x = ${fmtNum(-x)}`,
+          `x = ${fmtNum(x + b)}`,
+          `x = ${fmtNum(x - 2)}`,
+          `x = ${fmtNum(x + 1)}`
+        ];
+      }
+
+      const ansStr = `x = ${fmtNum(x)}`;
+      return {
+        id: `math_linear_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        subject: 'math',
+        category: '一次方程式',
+        type: 'choice',
+        prompt: `次の方程式を解きなさい。<div class="text-2xl sm:text-3xl font-extrabold font-math mt-3 tracking-wide">${prompt}</div>`,
+        options: buildUniqueOptions(ansStr, distractors),
+        answer: ansStr,
+        hint,
+        explanation: exp
+      };
+    }
+
+    // 3-3. 連立方程式（中2：必ず整数解）
+    function genMathSystem() {
+      const x = randInt(-4, 5);
+      const y = randInt(-4, 5);
+      // 係数をシンプルに加減法しやすい形に
+      const a1 = pick([1, 2, 3]);
+      const b1 = pick([1, -1, 2, -2]);
+      const c1 = a1 * x + b1 * y;
+
+      const a2 = pick([1, 2, 3]);
+      // yの係数を揃えるか逆符号にする
+      const b2 = Math.random() < 0.5 ? -b1 : b1;
+      let finalA2 = a2;
+      if (a1 * b2 - finalA2 * b1 === 0) {
+        finalA2 = a1 + 1;
+      }
+      const c2 = finalA2 * x + b2 * y;
+
+      const eq1 = `${fmtCoeffX(a1, 'x')} ${fmtTerm(b1, 'y')} = ${fmtNum(c1)}`;
+      const eq2 = `${fmtCoeffX(finalA2, 'x')} ${fmtTerm(b2, 'y')} = ${fmtNum(c2)}`;
+
+      const isAdd = (b1 + b2 === 0);
+      const opWord = isAdd ? 'たす' : 'ひく';
+      const xCoeff = isAdd ? (a1 + finalA2) : (a1 - finalA2);
+      const rhsVal = isAdd ? (c1 + c2) : (c1 - c2);
+
+      const ansStr = `x = ${fmtNum(x)}, y = ${fmtNum(y)}`;
+      const distractors = [
+        `x = ${fmtNum(y)}, y = ${fmtNum(x)}`,
+        `x = ${fmtNum(-x)}, y = ${fmtNum(y)}`,
+        `x = ${fmtNum(x)}, y = ${fmtNum(-y)}`,
+        `x = ${fmtNum(x + 1)}, y = ${fmtNum(y - 1)}`
+      ];
+
+      return {
+        id: `math_sys_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        subject: 'math',
+        category: '連立方程式',
+        type: 'choice',
+        prompt: `次の連立方程式を解きなさい。<div class="mt-3 flex justify-center"><div class="sys-eq text-xl sm:text-2xl font-extrabold font-math"><span class="sys-brace">{</span><div class="leading-snug"><div>${eq1} …①</div><div>${eq2} …②</div></div></div></div>`,
+        options: buildUniqueOptions(ansStr, distractors),
+        answer: ansStr,
+        hint: `①と②の y の係数に注目！2つの式をそのまま「${opWord}」と y が消えるよ。`,
+        explanation: `①と②を${opWord}と y が消去されます：<br>${fmtCoeffX(xCoeff, 'x')} = ${fmtNum(rhsVal)} → <strong>x = ${fmtNum(x)}</strong><br>これを①に代入して計算すると： <strong>y = ${fmtNum(y)}</strong>`
+      };
+    }
+
+    // 3-4. 展開・因数分解（中3）
+    function genMathPoly() {
+      const mode = Math.random() < 0.5 ? 'expand' : 'factor';
+      const a = pick([-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]);
+      let b = pick([-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]);
+      if (a + b === 0 && mode === 'expand') b = a; // 変化をつける
+
+      const sum = a + b;
+      const prod = a * b;
+      const sumPart = sum === 0 ? '' : ` ${fmtTerm(sum, 'x')}`;
+      const prodPart = ` ${fmtSigned(prod)}`;
+      const expanded = `x²${sumPart}${prodPart}`;
+
+      const fA = `(x ${fmtSigned(a)})`;
+      const fB = `(x ${fmtSigned(b)})`;
+      const factored = a === b ? `(x ${fmtSigned(a)})²` : `${fA}${fB}`;
+
+      if (mode === 'expand') {
+        const distractors = [
+          `x² ${fmtTerm(prod, 'x')} ${fmtSigned(sum)}`,
+          `x² ${fmtTerm(-sum, 'x')} ${fmtSigned(prod)}`,
+          `x² ${fmtTerm(sum, 'x')} ${fmtSigned(-prod)}`,
+          `x² ${fmtTerm(sum + 1, 'x')} ${fmtSigned(prod)}`
+        ];
+        return {
+          id: `math_exp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          subject: 'math',
+          category: '展開・因数分解',
+          type: 'choice',
+          prompt: `次の式を展開しなさい。<div class="text-2xl sm:text-3xl font-extrabold font-math mt-3">${factored}</div>`,
+          options: buildUniqueOptions(expanded, distractors),
+          answer: expanded,
+          hint: '乗法公式 (x + a)(x + b) = x² + (a+b)x + ab を使おう！「たして真ん中、かけて最後」だよ。',
+          explanation: `たすと： ${fmtNum(a)} + (${fmtNum(b)}) = ${fmtNum(sum)}<br>かけると： ${fmtNum(a)} × (${fmtNum(b)}) = ${fmtNum(prod)}<br>よって、<strong>${expanded}</strong> になります。`
+        };
+      } else {
+        const distractors = [
+          `(x ${fmtSigned(-a)})(x ${fmtSigned(-b)})`,
+          `(x ${fmtSigned(-a)})(x ${fmtSigned(b)})`,
+          `(x ${fmtSigned(a)})(x ${fmtSigned(-b)})`,
+          `(x ${fmtSigned(a + 1)})(x ${fmtSigned(b - 1)})`
+        ];
+        return {
+          id: `math_fac_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          subject: 'math',
+          category: '展開・因数分解',
+          type: 'choice',
+          prompt: `次の式を因数分解しなさい。<div class="text-2xl sm:text-3xl font-extrabold font-math mt-3">${expanded}</div>`,
+          options: buildUniqueOptions(factored, distractors),
+          answer: factored,
+          hint: `「かけて ${fmtNum(prod)}、たして ${fmtNum(sum)}」になる2つの数字の組み合わせを探そう！`,
+          explanation: `かけて ${fmtNum(prod)}、たして ${fmtNum(sum)} になる2つの数は <strong>${fmtNum(a)}</strong> と <strong>${fmtNum(b)}</strong> です。<br>よって、<strong>${factored}</strong> になります。`
+        };
+      }
+    }
+
+    // 3-5. 平方根の計算（中3）
+    function genMathSqrt() {
+      const pattern = randInt(1, 2);
+      if (pattern === 1) {
+        // √(a²*k) ± √(b²*k)
+        const k = pick([2, 3, 5]);
+        const a = pick([2, 3, 4]);
+        let b = pick([1, 2, 3, 4]);
+        while (a === b) b = pick([1, 2, 3]);
+        const isAdd = Math.random() < 0.5;
+        const n1 = a * a * k;
+        const n2 = b * b * k;
+        const resCoeff = isAdd ? (a + b) : (a - b);
+        const op = isAdd ? '+' : '−';
+        const ansStr = resCoeff === 1 ? `√${k}` : resCoeff === -1 ? `−√${k}` : `${fmtNum(resCoeff)}√${k}`;
+        const distractors = [
+          `√${isAdd ? n1 + n2 : Math.abs(n1 - n2)}`,
+          `${fmtNum(isAdd ? a - b : a + b)}√${k}`,
+          `${fmtNum(resCoeff + 1)}√${k}`,
+          `${fmtNum(resCoeff)}√${k + 1}`
+        ];
+        return {
+          id: `math_sqrt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          subject: 'math',
+          category: '平方根の計算',
+          type: 'choice',
+          prompt: `次の計算をしなさい。<div class="text-2xl sm:text-3xl font-extrabold font-math mt-3">√${n1} ${op} √${n2}</div>`,
+          options: buildUniqueOptions(ansStr, distractors),
+          answer: ansStr,
+          hint: 'まずはそれぞれの√の中を簡単（a√b の形）にしてから、√の前の数字を計算しよう！',
+          explanation: `√${n1} = ${a}√${k}、√${n2} = ${b === 1 ? '' : b}√${k} に直します。<br>同じ √${k} 同士なので前の数を計算すると：<br>(${a} ${op} ${b})√${k} = <strong>${ansStr}</strong>`
+        };
+      } else {
+        // √a × √b = c√d
+        const pairs = [
+          { a: 6, b: 2, ans: '2√3', wrong: ['√12', '3√2', '4√3'], exp: '√6 × √2 = √12 = √(4×3) = <strong>2√3</strong>' },
+          { a: 6, b: 3, ans: '3√2', wrong: ['√18', '2√3', '6√3'], exp: '√6 × √3 = √18 = √(9×2) = <strong>3√2</strong>' },
+          { a: 10, b: 2, ans: '2√5', wrong: ['√20', '5√2', '4√5'], exp: '√10 × √2 = √20 = √(4×5) = <strong>2√5</strong>' },
+          { a: 12, b: 3, ans: '6', wrong: ['3√4', '6√3', '12'], exp: '√12 × √3 = √36 = <strong>6</strong>' },
+          { a: 8, b: 2, ans: '4', wrong: ['4√2', '2√4', '8'], exp: '√8 × √2 = √16 = <strong>4</strong>' },
+          { a: 15, b: 3, ans: '3√5', wrong: ['5√3', '√45', '9√5'], exp: '√15 × √3 = √45 = √(9×5) = <strong>3√5</strong>' },
+          { a: 14, b: 2, ans: '2√7', wrong: ['7√2', '√28', '4√7'], exp: '√14 × √2 = √28 = √(4×7) = <strong>2√7</strong>' },
+          { a: 6, b: 8, ans: '4√3', wrong: ['3√4', '2√12', '8√3'], exp: '√6 × √8 = √48 = √(16×3) = <strong>4√3</strong>' }
+        ];
+        const p = pick(pairs);
+        return {
+          id: `math_sqrtm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          subject: 'math',
+          category: '平方根の計算',
+          type: 'choice',
+          prompt: `次の計算をしなさい。<div class="text-2xl sm:text-3xl font-extrabold font-math mt-3">√${p.a} × √${p.b}</div>`,
+          options: buildUniqueOptions(p.ans, p.wrong),
+          answer: p.ans,
+          hint: '√同士のかけ算は中をかけ算して、外に出せる2乗の数（4, 9, 16など）を外に出そう！',
+          explanation: p.exp
+        };
+      }
+    }
+
+    function generateMathQuestion(cat) {
+      if (cat === 'signed') return genMathSigned();
+      if (cat === 'linear') return genMathLinear();
+      if (cat === 'system') return genMathSystem();
+      if (cat === 'poly') return genMathPoly();
+      if (cat === 'sqrt') return genMathSqrt();
+      // mix
+      return pick([genMathSigned, genMathLinear, genMathSystem, genMathPoly, genMathSqrt])();
+    }
+
+    // =========================================================================
+    // 4. 英語：厳選問題バンク（65問以上）
+    // =========================================================================
+    const ENGLISH_BANK = {
+      // 4-1. 頻出英単語（20問）
+      vocab: [
+        { id: 'ev1', word: 'important', answer: '重要な', wrong: ['興味深い', '便利な', '簡単な'], hint: '「インポータント」テストによく出る形容詞！', exp: '<strong>important</strong> ＝「重要な・大切な」。' },
+        { id: 'ev2', word: 'different', answer: '異なった・違う', wrong: ['難しい', '同じ', '有名な'], hint: 'difficult（難しい）と間違えやすいので注意！', exp: '<strong>different</strong> ＝「異なった・違う」。be different from 〜 で「〜と違う」。' },
+        { id: 'ev3', word: 'favorite', answer: 'お気に入りの', wrong: ['有名な', '親切な', '人気の'], hint: 'What is your favorite subject? で使うよ！', exp: '<strong>favorite</strong> ＝「お気に入りの・一番好きな」。' },
+        { id: 'ev4', word: 'popular', answer: '人気がある', wrong: ['特別な', '普通の', '高価な'], hint: 'be 〜 with で「〜に人気がある」になるよ。', exp: '<strong>popular</strong> ＝「人気がある」。famous（有名な）とセットで覚えよう。' },
+        { id: 'ev5', word: 'remember', answer: '覚えている・思い出す', wrong: ['忘れる', '信じる', '決める'], hint: 'forget（忘れる）の反対の意味だよ。', exp: '<strong>remember</strong> ＝「覚えている・思い出す」。' },
+        { id: 'ev6', word: 'decide', answer: '決める・決心する', wrong: ['説明する', '発見する', '到着する'], hint: 'decide to 〜 で「〜することを決める」。', exp: '<strong>decide</strong> ＝「決める・決心する」。入試の長文で超頻出！' },
+        { id: 'ev7', word: 'believe', answer: '信じる', wrong: ['受ける', '残す', '借りる'], hint: 'I believe you. で使う動詞だよ。', exp: '<strong>believe</strong> ＝「信じる・思う」。' },
+        { id: 'ev8', word: 'arrive', answer: '到着する', wrong: ['出発する', '滞在する', '訪れる'], hint: 'arrive at / in 〜 で「〜に到着する」。', exp: '<strong>arrive</strong> ＝「到着する」。reach（〜に着く）と同じ仲間。' },
+        { id: 'ev9', word: 'borrow', answer: '借りる', wrong: ['貸す', '買う', '返す'], hint: 'Can I borrow your pen? でよく使うよ！', exp: '<strong>borrow</strong> ＝「（無料で）借りる」。反対の「貸す」は lend。' },
+        { id: 'ev10', word: 'language', answer: '言語・ことば', wrong: '文化|歴史|国'.split('|'), hint: 'English is a global language. の language だよ。', exp: '<strong>language</strong> ＝「言語・ことば」。' },
+        { id: 'ev11', word: 'culture', answer: '文化', wrong: ['自然', '未来', '科学'], hint: 'Japanese culture（日本の〇〇）！', exp: '<strong>culture</strong> ＝「文化」。カルチャーセンターのカルチャー。' },
+        { id: 'ev12', word: 'experience', answer: '経験', wrong: ['実験', '説明', '練習'], hint: 'a good experience（良い〇〇）でよく出るよ。', exp: '<strong>experience</strong> ＝「経験・体験」。' },
+        { id: 'ev13', word: 'environment', answer: '環境', wrong: ['政府', '開発', '情報'], hint: '地球の〇〇問題、長文テーマの定番！', exp: '<strong>environment</strong> ＝「環境」。environmental（環境の）も頻出。' },
+        { id: 'ev14', word: 'necessary', answer: '必要な', wrong: ['危険な', '安全な', '親切な'], hint: 'It is necessary for us to 〜 でよく使うよ。', exp: '<strong>necessary</strong> ＝「必要な」。' },
+        { id: 'ev15', word: 'during', answer: '〜の間', wrong: ['〜の前に', '〜の後ろに', '〜なしで'], hint: 'during summer vacation（夏休みの〇〇）。', exp: '<strong>during</strong> ＝「〜の間（特定の期間）」。' },
+        { id: 'ev16', word: 'without', answer: '〜なしで', wrong: ['〜と一緒に', '〜について', '〜の間で'], hint: 'with（〜と一緒に）に out がついているよ！', exp: '<strong>without</strong> ＝「〜なしで・〜せずに」。' },
+        { id: 'ev17', word: 'useful', answer: '役に立つ・便利な', wrong: ['美しい', '注意深い', '悲しい'], hint: 'use（使う）＋ ful（満ちている）だよ。', exp: '<strong>useful</strong> ＝「役に立つ・便利な」。' },
+        { id: 'ev18', word: 'however', answer: 'しかしながら', wrong: ['だから', 'たとえば', 'そのうえ'], hint: '文頭で「しかし」と話をひっくり返す接続副詞！', exp: '<strong>however</strong> ＝「しかしながら（＝butに近い働き）」。長文読解の超重要サイン！' },
+        { id: 'ev19', word: 'prepare', answer: '準備する', wrong: ['約束する', '練習する', '保護する'], hint: 'prepare for the exam（テストの〇〇をする）。', exp: '<strong>prepare</strong> ＝「準備する」。prepare for 〜 で「〜の準備をする」。' },
+        { id: 'ev20', word: 'discover', answer: '発見する', wrong: ['議論する', '招待する', '紹介する'], hint: 'dis（取り除く）＋ cover（覆い）＝ 覆いを取る！', exp: '<strong>discover</strong> ＝「発見する」。' }
+      ],
+
+      // 4-2. 不規則動詞マスター（15問）
+      irregular: [
+        { id: 'ei1', base: 'go（行く）', ask: '過去形・過去分詞', answer: 'went - gone', wrong: ['goed - goed', 'went - went', 'gone - went'], hint: '現在完了でもよく使う超基本パターン！', exp: 'go - <strong>went</strong> - <strong>gone</strong>（ABB型ではなくABC型）。' },
+        { id: 'ei2', base: 'see（見る）', ask: '過去形・過去分詞', answer: 'saw - seen', wrong: ['seed - seen', 'saw - saw', 'seen - saw'], hint: '過去形は「ソー」、過去分詞は「シーン」。', exp: 'see - <strong>saw</strong> - <strong>seen</strong>。' },
+        { id: 'ei3', base: 'take（取る・連れて行く）', ask: '過去形・過去分詞', answer: 'took - taken', wrong: ['taked - taken', 'took - took', 'taken - took'], hint: '過去形は took、過去分詞は原形に n をつけるよ。', exp: 'take - <strong>took</strong> - <strong>taken</strong>。' },
+        { id: 'ei4', base: 'write（書く）', ask: '過去形・過去分詞', answer: 'wrote - written', wrong: ['writed - written', 'wrote - wrote', 'written - wrote'], hint: '過去分詞は t が2つ重なるよ！', exp: 'write - <strong>wrote</strong> - <strong>written</strong>（tが2つに注意）。' },
+        { id: 'ei5', base: 'speak（話す）', ask: '過去形・過去分詞', answer: 'spoke - spoken', wrong: ['speaked - spoken', 'spoke - spoke', 'spoken - spoke'], hint: 'English is 〜 in many countries. の受動態で超頻出！', exp: 'speak - <strong>spoke</strong> - <strong>spoken</strong>。' },
+        { id: 'ei6', base: 'make（作る）', ask: '過去形・過去分詞', answer: 'made - made', wrong: ['maked - maked', 'made - maken', 'mode - made'], hint: '過去形と過去分詞が同じ形（ABB型）だよ！', exp: 'make - <strong>made</strong> - <strong>made</strong>。be made in 〜 でもよく出る！' },
+        { id: 'ei7', base: 'buy（買う）', ask: '過去形・過去分詞', answer: 'bought - bought', wrong: ['buyed - buyed', 'brought - brought', 'baught - baught'], hint: 'bring（持ってくる）の brought と r の有無に注意！', exp: 'buy - <strong>bought</strong> - <strong>bought</strong>（r は入らない）。' },
+        { id: 'ei8', base: 'teach（教える）', ask: '過去形・過去分詞', answer: 'taught - taught', wrong: ['teached - teached', 'thought - thought', 'tought - tought'], hint: 'think（思う）の thought と見分けよう！', exp: 'teach - <strong>taught</strong> - <strong>taught</strong>。' },
+        { id: 'ei9', base: 'know（知っている）', ask: '過去形・過去分詞', answer: 'knew - known', wrong: ['knowed - known', 'knew - knew', 'known - knew'], hint: '「ニュー・ノウン」と発音するよ。', exp: 'know - <strong>knew</strong> - <strong>known</strong>。' },
+        { id: 'ei10', base: 'give（与える）', ask: '過去形・過去分詞', answer: 'gave - given', wrong: ['gived - given', 'gave - gave', 'gaven - given'], hint: '過去形は a、過去分詞は原形＋n。', exp: 'give - <strong>gave</strong> - <strong>given</strong>。' },
+        { id: 'ei11', base: 'eat（食べる）', ask: '過去形・過去分詞', answer: 'ate - eaten', wrong: ['eated - eaten', 'ate - ate', 'eaten - ate'], hint: '過去形は数字の 8（eight）と同じ発音だよ！', exp: 'eat - <strong>ate</strong> - <strong>eaten</strong>。' },
+        { id: 'ei12', base: 'come（来る）', ask: '過去形・過去分詞', answer: 'came - come', wrong: ['comed - comed', 'came - came', 'come - came'], hint: '原形と過去分詞が同じ（ABA型）！', exp: 'come - <strong>came</strong> - <strong>come</strong>。run - ran - run も同じ仲間。' },
+        { id: 'ei13', base: 'read（読む）', ask: '過去形・過去分詞', answer: 'read - read', wrong: ['readed - readed', 'red - red', 'rode - ridden'], hint: 'つづりは3つとも同じ！発音だけ「レッド」になるよ。', exp: 'read - <strong>read</strong> - <strong>read</strong>（発音は リード・レッド・レッド）。' },
+        { id: 'ei14', base: 'have（持っている）', ask: '過去形・過去分詞', answer: 'had - had', wrong: ['haved - haved', 'has - had', 'had - has'], hint: '過去形も過去分詞も had だよ。', exp: 'have - <strong>had</strong> - <strong>had</strong>。' },
+        { id: 'ei15', base: 'build（建てる）', ask: '過去形・過去分詞', answer: 'built - built', wrong: ['builded - builded', 'builted - built', 'bult - bult'], hint: '最後の d が t に変わるよ！', exp: 'build - <strong>built</strong> - <strong>built</strong>。受動態「〜によって建てられた」で超頻出！' }
+      ],
+
+      // 4-3. 基礎文法4択（20問）
+      grammar: [
+        { id: 'eg1', q: 'Ken (　) soccer after school every day.', audio: 'Ken plays soccer after school every day.', answer: 'plays', wrong: ['play', 'playing', 'is play'], hint: '主語が Ken（三人称単数）で、every day（現在形）だよ！', exp: '主語が3人称単数（Ken）で現在の習慣なので、動詞に s をつけて <strong>plays</strong> にします。' },
+        { id: 'eg2', q: '(　) you go to the library yesterday?', audio: 'Did you go to the library yesterday?', answer: 'Did', wrong: ['Do', 'Are', 'Were'], hint: 'yesterday（昨日）があるので過去形！動詞は一般動詞の go だよ。', exp: '一般動詞（go）の過去形の疑問文は、文頭に <strong>Did</strong> を置きます。' },
+        { id: 'eg3', q: 'I am going (　) my grandmother next Sunday.', audio: 'I am going to visit my grandmother next Sunday.', answer: 'to visit', wrong: ['visit', 'visiting', 'visited'], hint: '未来を表す「be going to ＋ 動詞の原形」の形だよ！', exp: '「〜するつもりです」は <strong>be going to ＋ 動詞の原形</strong> なので <strong>to visit</strong> が正解。' },
+        { id: 'eg4', q: 'You (　) study hard for the exam.', audio: 'You must study hard for the exam.', answer: 'must', wrong: ['are', 'have', 'want'], hint: '後ろに動詞の原形 study が直接来ているよ！助動詞を選ぼう。', exp: '助動詞 <strong>must</strong> の後ろは動詞の原形（study）。「〜しなければならない」という意味になります。' },
+        { id: 'eg5', q: 'She wants (　) a doctor in the future.', audio: 'She wants to be a doctor in the future.', answer: 'to be', wrong: ['be', 'being', 'is'], hint: 'want to ＋ 動詞の原形 で「〜したい」だよ！', exp: 'want の後ろは不定詞（to ＋ 原形）を使います。「医者になりたい」なので <strong>to be</strong>。' },
+        { id: 'eg6', q: 'My brother enjoys (　) the guitar.', audio: 'My brother enjoys playing the guitar.', answer: 'playing', wrong: ['to play', 'play', 'played'], hint: 'enjoy の後ろは「動名詞（〜ing）」しか来ないよ！超頻出ルール！', exp: '<strong>enjoy 〜ing</strong> で「〜することを楽しむ」。finish / stop も同じく 〜ing をとります。' },
+        { id: 'eg7', q: 'English is (　) in many countries.', audio: 'English is spoken in many countries.', answer: 'spoken', wrong: ['speak', 'spoke', 'speaking'], hint: '「英語は話されている」→ 受動態（be動詞 ＋ 過去分詞）だよ！', exp: '受動態は「be動詞 ＋ 過去分詞」。speak の過去分詞は <strong>spoken</strong> です。' },
+        { id: 'eg8', q: 'This temple was (　) 500 years ago.', audio: 'This temple was built 500 years ago.', answer: 'built', wrong: ['build', 'building', 'builds'], hint: '「500年前に建てられた」→ 過去の受動態だよ！', exp: 'was ＋ 過去分詞で「〜された」。build の過去分詞は <strong>built</strong> です。' },
+        { id: 'eg9', q: 'I have (　) in Osaka for five years.', audio: 'I have lived in Osaka for five years.', answer: 'lived', wrong: ['live', 'living', 'lives'], hint: 'have ＋ 過去分詞 ＝ 現在完了（ずっと〜している）だよ！', exp: 'for five years（5年間）と一緒にある現在完了の継続用法。<strong>have lived</strong> にします。' },
+        { id: 'eg10', q: 'Have you (　) been to Kyoto?', audio: 'Have you ever been to Kyoto?', answer: 'ever', wrong: ['yet', 'since', 'for'], hint: '「今までに〜したことがありますか？」で使う単語だよ！', exp: '現在完了（経験）の疑問文で「今までに」を表すのは <strong>ever</strong> です。' },
+        { id: 'eg11', q: 'He has studied English (　) two hours.', audio: 'He has studied English for two hours.', answer: 'for', wrong: ['since', 'during', 'at'], hint: 'two hours（2時間）という「長さ」の前には何をつける？', exp: '期間の「長さ（〜の間）」を表すのは <strong>for</strong>。「〜以来（起点）」のときは since を使います。' },
+        { id: 'eg12', q: 'This bag is (　) than that one.', audio: 'This bag is heavier than that one.', answer: 'heavier', wrong: ['heavy', 'heaviest', 'more heavy'], hint: '後ろに than（〜より）があるよ！比較級にしよう。', exp: 'than があるので比較級。heavy のように「子音字＋y」で終わる語は y を i に変えて er（<strong>heavier</strong>）。' },
+        { id: 'eg13', q: 'Mt. Fuji is the (　) mountain in Japan.', audio: 'Mt. Fuji is the highest mountain in Japan.', answer: 'highest', wrong: ['high', 'higher', 'most high'], hint: 'the と in Japan（日本で一番〜）があるよ！最上級にしよう。', exp: '「一番〜」を表す最上級は <strong>the ＋ 〜est</strong> なので <strong>highest</strong> が正解。' },
+        { id: 'eg14', q: 'Soccer is as (　) as baseball in Japan.', audio: 'Soccer is as popular as baseball in Japan.', answer: 'popular', wrong: ['more popular', 'most popular', 'popularer'], hint: 'as 〜 as は「〜と同じくらい」で、間には原級（元の形）を入れるよ！', exp: '<strong>as ＋ 原級 ＋ as</strong> なので、そのまま <strong>popular</strong> を入れます。' },
+        { id: 'eg15', q: 'I have a friend (　) lives in London.', audio: 'I have a friend who lives in London.', answer: 'who', wrong: ['which', 'what', 'where'], hint: '先行詞が a friend（人）の関係代名詞だよ！', exp: '先行詞が「人」で、後ろに動詞（lives）が続く主格の関係代名詞は <strong>who</strong>（または that）。' },
+        { id: 'eg16', q: 'This is the book (　) was written by Soseki.', audio: 'This is the book which was written by Soseki.', answer: 'which', wrong: ['who', 'whose', 'whom'], hint: '先行詞が the book（モノ）の関係代名詞だよ！', exp: '先行詞が「モノ・動物」のときの関係代名詞は <strong>which</strong>（または that）。' },
+        { id: 'eg17', q: 'It is important for us (　) English.', audio: 'It is important for us to study English.', answer: 'to study', wrong: ['study', 'studying', 'studied'], hint: '「It is ＋ 形容詞 ＋ for 人 ＋ to 動詞の原形」の超重要構文！', exp: '「私たちにとって英語を勉強することは重要だ」＝ It is important for us <strong>to study</strong> English.' },
+        { id: 'eg18', q: 'Look at the boy (　) under the tree.', audio: 'Look at the boy sleeping under the tree.', answer: 'sleeping', wrong: ['sleep', 'slept', 'to sleep'], hint: '「木の下で眠っている少年」→ 現在分詞（〜している）で後ろから修飾！', exp: '「〜している少年」は現在分詞の <strong>sleeping</strong> を使って後ろから説明します。' },
+        { id: 'eg19', q: 'I don’t know (　) he lives.', audio: 'I do not know where he lives.', answer: 'where', wrong: ['what', 'who', 'which'], hint: '「彼がどこに住んでいるか」→ 間接疑問文（疑問詞＋主語＋動詞）！', exp: '「どこに」なので <strong>where</strong>。疑問詞の後ろが he lives（主語＋動詞）の語順になるのもポイント！' },
+        { id: 'eg20', q: 'If it (　) tomorrow, we will stay home.', audio: 'If it rains tomorrow, we will stay home.', answer: 'rains', wrong: ['will rain', 'rained', 'raining'], hint: '超ひっかけ注意！If の中では未来のことでも「現在形」を使うよ！', exp: '時や条件を表す接続詞（if / when）の中では、未来のことでも<strong>現在形（rains）</strong>を使います。' }
+      ],
+
+      // 4-4. 基本文の並び替え（12問）
+      reorder: [
+        { id: 'er1', jp: '私は毎日英語を勉強します。', words: ['I', 'study', 'English', 'every', 'day'], answer: 'I study English every day', hint: '英語の基本は「主語 → 動詞 → 目的語 → 時」の順番だよ！', exp: 'I（私は）＋ study（勉強する）＋ English（英語を）＋ every day（毎日）。' },
+        { id: 'er2', jp: 'あなたは昨日テニスをしましたか。', words: ['Did', 'you', 'play', 'tennis', 'yesterday'], answer: 'Did you play tennis yesterday', hint: '過去の疑問文は Did からスタート！', exp: 'Did ＋ 主語（you）＋ 動詞の原形（play）＋ tennis ＋ yesterday?' },
+        { id: 'er3', jp: '私は明日、公園に行くつもりです。', words: ['I', 'am', 'going', 'to', 'go', 'to', 'the', 'park'], answer: 'I am going to go to the park', hint: 'be going to ＋ 動詞の原形（go）を使おう！', exp: 'I am going to（〜するつもり）＋ go to the park（公園に行く）。' },
+        { id: 'er4', jp: '彼は音楽を聴くことが好きです。', words: ['He', 'likes', 'listening', 'to', 'music'], answer: 'He likes listening to music', hint: '「音楽を聴くこと」は listening to music だよ。', exp: 'He likes（彼は好きだ）＋ listening to music（音楽を聴くこと）。' },
+        { id: 'er5', jp: '私は本を読むために図書館へ行きました。', words: ['I', 'went', 'to', 'the', 'library', 'to', 'read', 'books'], answer: 'I went to the library to read books', hint: '「〜するために」は不定詞（to ＋ 動詞の原形）を後ろに置こう！', exp: 'I went to the library（図書館へ行った）＋ to read books（本を読むために）。' },
+        { id: 'er6', jp: 'この車は日本で作られました。', words: ['This', 'car', 'was', 'made', 'in', 'Japan'], answer: 'This car was made in Japan', hint: '「〜で作られた」＝ be made in 〜 の受動態だよ！', exp: 'This car（この車は）＋ was made（作られた）＋ in Japan（日本で）。' },
+        { id: 'er7', jp: '私は3年間大阪に住んでいます。', words: ['I', 'have', 'lived', 'in', 'Osaka', 'for', 'three', 'years'], answer: 'I have lived in Osaka for three years', hint: '現在完了「have ＋ 過去分詞」と「for three years」を使おう！', exp: 'I have lived（ずっと住んでいる）＋ in Osaka ＋ for three years（3年間）。' },
+        { id: 'er8', jp: 'ケンはトムより背が高い。', words: ['Ken', 'is', 'taller', 'than', 'Tom'], answer: 'Ken is taller than Tom', hint: '比較級「〜er than ...」の形だよ！', exp: 'Ken is taller（ケンはより背が高い）＋ than Tom（トムより）。' },
+        { id: 'er9', jp: '英語を話すことは楽しいです。', words: ['It', 'is', 'fun', 'to', 'speak', 'English'], answer: 'It is fun to speak English', hint: 'It is ＋ 形容詞 ＋ to 動詞の原形 の形にしよう！', exp: 'It is fun（楽しい）＋ to speak English（英語を話すことは）。' },
+        { id: 'er10', jp: '私は犬が好きな友達がいます。', words: ['I', 'have', 'a', 'friend', 'who', 'likes', 'dogs'], answer: 'I have a friend who likes dogs', hint: 'a friend のすぐ後ろに関係代名詞 who をつなげよう！', exp: 'I have a friend（友達がいる）＋ who likes dogs（犬が好きな）。' },
+        { id: 'er11', jp: 'もし明日晴れなら、泳ぎに行きます。', words: ['If', 'it', 'is', 'sunny', 'tomorrow,', 'I', 'will', 'go', 'swimming'], answer: 'If it is sunny tomorrow, I will go swimming', hint: 'If の文（現在形）を先に並べて、後半を I will ... にしよう！', exp: 'If it is sunny tomorrow,（もし明日晴れなら）＋ I will go swimming（泳ぎに行く）。' },
+        { id: 'er12', jp: '駅へ行く道を教えてくれませんか。', words: ['Could', 'you', 'tell', 'me', 'the', 'way', 'to', 'the', 'station'], answer: 'Could you tell me the way to the station', hint: '「私に〜を教えてくれませんか」＝ Could you tell me 〜 ?', exp: 'Could you tell me（教えてくれませんか）＋ the way to the station（駅への道）。' }
+      ]
+    };
+
+    function getEnglishQuestions(cat, count) {
+      let pool = [];
+      if (cat === 'vocab') {
+        pool = ENGLISH_BANK.vocab.map(item => ({
+          id: item.id,
+          subject: 'english',
+          category: '頻出英単語',
+          type: 'choice',
+          prompt: `次の英単語の意味として最も適切なものを選びなさい。<div class="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-3 tracking-wide">${item.word}</div>`,
+          audioText: item.word,
+          options: shuffle([item.answer, ...item.wrong]),
+          answer: item.answer,
+          hint: item.hint,
+          explanation: item.exp
+        }));
+      } else if (cat === 'irregular') {
+        pool = ENGLISH_BANK.irregular.map(item => ({
+          id: item.id,
+          subject: 'english',
+          category: '不規則動詞',
+          type: 'choice',
+          prompt: `次の動詞の「${item.ask}」の組み合わせを選びなさい。<div class="text-2xl sm:text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-3">${item.base}</div>`,
+          audioText: item.base.split('（')[0],
+          options: shuffle([item.answer, ...item.wrong]),
+          answer: item.answer,
+          hint: item.hint,
+          explanation: item.exp
+        }));
+      } else if (cat === 'grammar') {
+        pool = ENGLISH_BANK.grammar.map(item => ({
+          id: item.id,
+          subject: 'english',
+          category: '基礎文法',
+          type: 'choice',
+          prompt: `（　）に入る最も適切な語句を選びなさい。<div class="text-xl sm:text-2xl font-bold mt-3 leading-relaxed">${item.q}</div>`,
+          audioText: item.audio,
+          options: shuffle([item.answer, ...item.wrong]),
+          answer: item.answer,
+          hint: item.hint,
+          explanation: item.exp
+        }));
+      } else if (cat === 'reorder') {
+        pool = ENGLISH_BANK.reorder.map(item => ({
+          id: item.id,
+          subject: 'english',
+          category: '基本文の並び替え',
+          type: 'reorder',
+          prompt: `日本文の意味になるように、単語を正しい順番にタップして並べ替えなさい。<div class="text-lg sm:text-xl font-bold mt-3 text-slate-900 dark:text-white">「${item.jp}」</div>`,
+          audioText: item.answer,
+          words: shuffle(item.words),
+          answer: item.answer,
+          hint: item.hint,
+          explanation: item.exp
+        }));
+      }
+      return shuffle(pool).slice(0, count);
+    }
+
+    // =========================================================================
+    // 5. 国語：厳選問題バンク（32問）
+    // =========================================================================
+    const JAPANESE_BANK = {
+      // 5-1. 入試頻出の漢字の読み（12問）
+      kanji: [
+        { id: 'jk1', q: '自然の<span class="underline decoration-2 decoration-amber-500">恩恵</span>を受ける。', answer: 'おんけい', wrong: ['おんえ', 'いんけい', 'おんとく'], hint: '「恵み（めぐみ）」の音読みは「けい」だよ。', exp: '<strong>恩恵（おんけい）</strong>：目上の人や自然から受ける恵みのこと。' },
+        { id: 'jk2', q: '計画を<span class="underline decoration-2 decoration-amber-500">遂行</span>する。', answer: 'すいこう', wrong: ['ついこう', 'ぞくこう', 'ちくこう'], hint: '「成し遂げる（なしとげる）」の「遂」の音読みは「すい」！', exp: '<strong>遂行（すいこう）</strong>：任務や計画を最後までやり遂げること。' },
+        { id: 'jk3', q: '人々の<span class="underline decoration-2 decoration-amber-500">葛藤</span>を描く。', answer: 'かっとう', wrong: ['くずふじ', 'かつとう', 'けっとう'], hint: '心の中で2つの気持ちがぶつかり合うこと。「かっ〇〇」。', exp: '<strong>葛藤（かっとう）</strong>：心の中で相反する感情がぶつかり苦しむこと。小説読解で超頻出！' },
+        { id: 'jk4', q: '事実を<span class="underline decoration-2 decoration-amber-500">把握</span>する。', answer: 'はあく', wrong: ['ばあく', 'はくあく', 'たあく'], hint: 'しっかり握って理解すること。', exp: '<strong>把握（はあく）</strong>：物事の内容や状況をしっかりと理解すること。' },
+        { id: 'jk5', q: '二つの意見を<span class="underline decoration-2 decoration-amber-500">折衷</span>する。', answer: 'せっちゅう', wrong: ['おりちゅう', 'せっそう', 'せいちゅう'], hint: '「和洋〇〇」という言葉でもよく聞くよ！', exp: '<strong>折衷（せっちゅう）</strong>：異なる考え方の良いところを取り合わせて一つにすること。' },
+        { id: 'jk6', q: '相手の言葉を<span class="underline decoration-2 decoration-amber-500">遮る</span>。', answer: 'さえぎる', wrong: ['さける', 'へだてる', 'ふさぐ'], hint: '「遮断機（しゃだんき）」の「遮」の訓読みだよ。', exp: '<strong>遮る（さえぎる）</strong>：途中で邪魔して止めること。' },
+        { id: 'jk7', q: '新しい制度を<span class="underline decoration-2 decoration-amber-500">模索</span>する。', answer: 'もさく', wrong: ['ぼさく', 'もうさく', 'むさく'], hint: '暗闇の中で手探りして探すイメージ。', exp: '<strong>模索（もさく）</strong>：手探りで解決策や方法を探し求めること。' },
+        { id: 'jk8', q: 'その発言は<span class="underline decoration-2 decoration-amber-500">曖昧</span>だ。', answer: 'あいまい', wrong: ['あんまい', 'あいみ', 'あいま'], hint: 'はっきりしない様子を表す言葉だよ。', exp: '<strong>曖昧（あいまい）</strong>：はっきりせず、ぼんやりしていること。' },
+        { id: 'jk9', q: '歴史の<span class="underline decoration-2 decoration-amber-500">推移</span>を調べる。', answer: 'すいい', wrong: ['すいじ', 'ついい', 'おしい'], hint: '時代が移り変わっていくこと。', exp: '<strong>推移（すいい）</strong>：時間とともに物事が移り変わっていくこと。' },
+        { id: 'jk10', q: '友人の成功を<span class="underline decoration-2 decoration-amber-500">羨む</span>。', answer: 'うらやむ', wrong: ['ねたむ', 'にくむ', 'かなしむ'], hint: '「いいなあ」と思う気持ちのことだよ。', exp: '<strong>羨む（うらやむ）</strong>：他の人の良い状態を見て、自分もそうなりたいと思うこと。' },
+        { id: 'jk11', q: '彼は<span class="underline decoration-2 decoration-amber-500">謙虚</span>な人だ。', answer: 'けんきょ', wrong: ['けんこ', 'かんきょ', 'けんぎょ'], hint: '控えめで素直な態度のことを言うよ。', exp: '<strong>謙虚（けんきょ）</strong>：控えめで、素直に他人の意見を受け入れるさま。' },
+        { id: 'jk12', q: '問題が<span class="underline decoration-2 decoration-amber-500">顕著</span>になる。', answer: 'けんちょ', wrong: ['けんしょ', 'げんちょ', 'かんちょ'], hint: 'はっきり目立って現れること。', exp: '<strong>顕著（けんちょ）</strong>：はっきりしていて目立つさま。' }
+      ],
+
+      // 5-2. 重要語句・四字熟語・慣用句（10問）
+      idiom: [
+        { id: 'ji1', q: '「一つのことをして、同時に二つの利益を得ること」を表す四字熟語は？', answer: '一石二鳥', wrong: ['一挙両得', '一期一会', '以心伝心'], hint: '1つの石を投げて、2羽の鳥を捕まえるイメージ！', exp: '<strong>一石二鳥（いっせきにちょう）</strong>。なお「一挙両得」も同じような意味ですが、入試では「一石二鳥」が定番です。' },
+        { id: 'ji2', q: '「一生に一度だけの出会いと考え、誠意を尽くすこと」を表す四字熟語は？', answer: '一期一会', wrong: ['温故知新', '十人十色', '自画自賛'], hint: '茶道から生まれた有名な言葉だよ。', exp: '<strong>一期一会（いちごいちえ）</strong>：一生に一度の出会いを大切にすること。' },
+        { id: 'ji3', q: '「昔の物事を研究し、そこから新しい知識や道理を見つけること」は？', answer: '温故知新', wrong: ['臥薪嘗胆', '四面楚歌', '切磋琢磨'], hint: '「故（ふる）きを温（たず）ねて新しきを知る」。', exp: '<strong>温故知新（おんこちしん）</strong>：古いものを学び直して新しい発見を得ること。' },
+        { id: 'ji4', q: '「仲間同士で励まし合い、学問や技を磨き合うこと」は？', answer: '切磋琢磨', wrong: ['弱肉強食', '臨機応変', '試行錯誤'], hint: '玉や石を切って磨くことから来ているよ。', exp: '<strong>切磋琢磨（せっさたくま）</strong>：互いに競い合い、高め合うこと。' },
+        { id: 'ji5', q: '慣用句「<strong>油を売る</strong>」の意味として正しいものは？', answer: '仕事の途中で無駄話をしてサボる', wrong: ['一生懸命に働く', '嘘をついてごまかす', '機嫌をとる'], hint: '昔、油売りが世間話をしながらゆっくり商売していたことに由来するよ。', exp: '<strong>油を売る</strong>：仕事の途中で無駄話などをして時間を費やすこと。' },
+        { id: 'ji6', q: '慣用句「<strong>耳にたこができる</strong>」の意味は？', answer: '同じことを何度も聞かされてうんざりする', wrong: ['良い知らせを聞いて喜ぶ', '人の話をまったく聞かない', '耳が痛くなるほど寒い'], hint: '親や先生に同じ注意を何回もされたときの気持ち！', exp: '<strong>耳にたこができる</strong>：同じ話を何度も聞かされて聞き飽きること。' },
+        { id: 'ji7', q: '慣用句「<strong>さじを投げる</strong>」の意味は？', answer: '見込みがないと諦める', wrong: '料理を失敗する|全力で応援する|怒って物を投げる'.split('|'), hint: '昔のお医者さんが薬を調合する「さじ」を投げ出す様子から。', exp: '<strong>さじを投げる</strong>：どうしようもないと判断して諦めること。' },
+        { id: 'ji8', q: '「その場の状況に合わせて、適切な対応をとること」を表す四字熟語は？', answer: '臨機応変', wrong: ['本末転倒', '五里霧中', '有名無実'], hint: '「機（きっかけ）に臨んで変に応じる」。', exp: '<strong>臨機応変（りんきおうへん）</strong>：状況に応じて柔軟に対処すること。' },
+        { id: 'ji9', q: '「大切なこととそうでないことを取り違えること」を表す四字熟語は？', answer: '本末転倒', wrong: ['単刀直入', '異口同音', '因果応報'], hint: '木の「本（根元）」と「末（枝先）」がひっくり返ること！', exp: '<strong>本末転倒（ほんまつてんとう）</strong>：大事なことと些細なことが逆になってしまうこと。' },
+        { id: 'ji10', q: '慣用句「<strong>猫の手も借りたい</strong>」の意味は？', answer: '非常に忙しくて誰でもいいから手伝ってほしい', wrong: ['動物がとても好きだ', '静かにそっと歩く', 'すぐに諦めてしまう'], hint: '年末の大掃除やテスト前日のような状態！', exp: '<strong>猫の手も借りたい</strong>：ものすごく忙しいことのたとえ。' }
+      ],
+
+      // 5-3. 古文の基礎（10問）
+      kobun: [
+        { id: 'jc1', q: '歴史的仮名遣い「<strong>おもふ</strong>」を現代仮名遣いに直すと？', answer: 'おもう', wrong: ['おもふ', 'おもぶ', 'おもお'], hint: '語頭以外のハ行（は・ひ・ふ・へ・ほ）はワ行（わ・い・う・え・お）に直すよ！', exp: '語中・語尾の「ふ」は「う」に直します。よって <strong>おもう</strong>。' },
+        { id: 'jc2', q: '歴史的仮名遣い「<strong>いへ</strong>（家）」を現代仮名遣いに直すと？', answer: 'いえ', wrong: ['いへ', 'いわ', 'いゆ'], hint: '語頭以外の「へ」は「え」になるよ！', exp: '語中・語尾の「は・ひ・ふ・へ・ほ」→「わ・い・う・え・お」。よって <strong>いえ</strong>。' },
+        { id: 'jc3', q: '歴史的仮名遣い「<strong>をかし</strong>」を現代仮名遣いに直すと？', answer: 'おかし', wrong: ['をかし', 'わかし', 'うかし'], hint: '助詞以外の「ゐ・ゑ・を」は「い・え・お」に直すよ！', exp: '単語の中の「を」は「お」に直します。よって <strong>おかし</strong>。' },
+        { id: 'jc4', q: '歴史的仮名遣い「<strong>けふ</strong>（今日）」を現代仮名遣いに直すと？', answer: 'きょう', wrong: ['けう', 'けふ', 'きゅう'], hint: '「え段＋ふ・う」は「〇〇ょう」と伸ばす音になるよ！', exp: '「けふ」→「けう」→ <strong>きょう</strong>。入試で一番よく出る超頻出パターン！' },
+        { id: 'jc5', q: '古語「<strong>をかし</strong>」の現代語訳として最も適切なものは？', answer: '趣がある・美しい・面白い', wrong: ['変だ・おかしい', '悲しい・寂しい', '恐ろしい'], hint: '枕草子「春はあけぼの。…をかし。」で有名！', exp: '古語の <strong>をかし</strong> は「趣がある・風情がある・美しい」というプラスの意味です。' },
+        { id: 'jc6', q: '古語「<strong>あはれなり</strong>」の現代語訳として最も適切なものは？', answer: 'しみじみと趣深い・かわいそうだ', wrong: ['腹立たしい', 'うるさい', 'うらやましい'], hint: '心がしみじみと動かされる感じだよ。', exp: '<strong>あはれなり</strong> は「しみじみと趣深い・感動的だ・かわいそうだ」という意味。' },
+        { id: 'jc7', q: '古語「<strong>いみじ</strong>」の現代語訳として最も適切なものは？', answer: 'とてもすばらしい・ひどい', wrong: ['意味がない', '少しだけ', '静かだ'], hint: '良い意味でも悪い意味でも「程度がはなはだしい」ことだよ。', exp: '<strong>いみじ</strong> は「（良い意味で）すばらしい、（悪い意味で）ひどい」と文脈で使い分けます。' },
+        { id: 'jc8', q: '古語「<strong>いと</strong>」の現代語訳として最も適切なものは？', answer: 'とても・たいへん', wrong: ['少し', 'まったく〜ない', 'いつも'], hint: '「いとをかし（〇〇趣がある）」でよく出てくるよ！', exp: '<strong>いと</strong> ＝「とても・たいへん（英語の very）」。' },
+        { id: 'jc9', q: '古語「<strong>やがて</strong>」の現代語訳として最も適切なものは？', answer: 'すぐに・そのまま', wrong: ['しばらくしてから', 'ついに', 'ようやく'], hint: '現代語の「そのうち」とは違うので超注意！', exp: '古語の <strong>やがて</strong> は「すぐに・そのまま」。現代語と意味が違う「古今異義語」の代表格！' },
+        { id: 'jc10', q: '古語「<strong>うつくし</strong>」の現代語訳として最も適切なものは？', answer: 'かわいらしい', wrong: ['きれいだ・美しい', 'おいしい', 'かなしい'], hint: '子どもや小動物に対して使われることが多いよ！', exp: '古語の <strong>うつくし</strong> は「かわいらしい（愛らしい）」という意味です。' }
+      ]
+    };
+
+    function getJapaneseQuestions(cat, count) {
+      let pool = [];
+      if (cat === 'kanji') {
+        pool = JAPANESE_BANK.kanji.map(item => ({
+          id: item.id,
+          subject: 'japanese',
+          category: '漢字の読み',
+          type: 'choice',
+          prompt: `下線部の漢字の読みとして正しいものを選びなさい。<div class="text-xl sm:text-2xl font-bold mt-3 leading-relaxed">${item.q}</div>`,
+          options: shuffle([item.answer, ...item.wrong]),
+          answer: item.answer,
+          hint: item.hint,
+          explanation: item.exp
+        }));
+      } else if (cat === 'idiom') {
+        pool = JAPANESE_BANK.idiom.map(item => ({
+          id: item.id,
+          subject: 'japanese',
+          category: '語句・四字熟語',
+          type: 'choice',
+          prompt: `<div class="text-lg sm:text-xl font-bold leading-relaxed">${item.q}</div>`,
+          options: shuffle([item.answer, ...item.wrong]),
+          answer: item.answer,
+          hint: item.hint,
+          explanation: item.exp
+        }));
+      } else if (cat === 'kobun') {
+        pool = JAPANESE_BANK.kobun.map(item => ({
+          id: item.id,
+          subject: 'japanese',
+          category: '古文の基礎',
+          type: 'choice',
+          prompt: `<div class="text-lg sm:text-xl font-bold leading-relaxed">${item.q}</div>`,
+          options: shuffle([item.answer, ...item.wrong]),
+          answer: item.answer,
+          hint: item.hint,
+          explanation: item.exp
+        }));
+      }
+      return shuffle(pool).slice(0, count);
+    }
+
+    // =========================================================================
+    // 6. セッション管理（出題・判定・苦手リスト連携）
+    // =========================================================================
+    let currentView = 'home'; // 'home' | 'menu' | 'quiz' | 'summary'
+    let activeSubject = null; // 'math' | 'english' | 'japanese' | 'review'
+    let activeCategory = null;
+
+    let session = {
+      questions: [],
+      index: 0,
+      score: 0,
+      answered: false,
+      showHint: false,
+      selectedOption: null,
+      reorderPicked: [], // 並び替えで選んだインデックス配列
+      missedInSession: [],
+      masteredInReview: 0,
+      isReviewMode: false
+    };
+
+    function addToWeakList(q) {
+      const exists = appState.weakList.some(item => item.id === q.id);
+      if (!exists) {
+        // 最大50問まで保存
+        if (appState.weakList.length >= 50) appState.weakList.shift();
+        appState.weakList.push(structuredClone(q));
+        saveState();
+      }
+    }
+
+    function removeFromWeakList(id) {
+      const before = appState.weakList.length;
+      appState.weakList = appState.weakList.filter(item => item.id !== id);
+      if (appState.weakList.length < before) {
+        saveState();
+        return true;
+      }
+      return false;
+    }
+
+    function startQuiz(subject, category) {
+      activeSubject = subject;
+      activeCategory = category;
+      const count = appState.sessionLength;
+      let questions = [];
+
+      if (subject === 'math') {
+        for (let i = 0; i < count; i++) questions.push(generateMathQuestion(category));
+      } else if (subject === 'english') {
+        questions = getEnglishQuestions(category, count);
+      } else if (subject === 'japanese') {
+        questions = getJapaneseQuestions(category, count);
+      } else if (subject === 'review') {
+        questions = shuffle(appState.weakList).slice(0, count).map(q => {
+          const clone = structuredClone(q);
+          if (clone.type === 'choice') clone.options = shuffle(clone.options);
+          if (clone.type === 'reorder') clone.words = shuffle(clone.words);
+          return clone;
+        });
+      }
+
+      if (questions.length === 0) {
+        showToast('出題できる問題がありません');
+        return;
+      }
+
+      session = {
+        questions,
+        index: 0,
+        score: 0,
+        answered: false,
+        showHint: false,
+        selectedOption: null,
+        reorderPicked: [],
+        missedInSession: [],
+        masteredInReview: 0,
+        isReviewMode: subject === 'review'
+      };
+      currentView = 'quiz';
+      render();
+    }
+
+    function startMissedOnlySession() {
+      if (session.missedInSession.length === 0) return;
+      const questions = session.missedInSession.map(q => {
+        const clone = structuredClone(q);
+        if (clone.type === 'choice') clone.options = shuffle(clone.options);
+        if (clone.type === 'reorder') clone.words = shuffle(clone.words);
+        return clone;
+      });
+      session = {
+        questions,
+        index: 0,
+        score: 0,
+        answered: false,
+        showHint: false,
+        selectedOption: null,
+        reorderPicked: [],
+        missedInSession: [],
+        masteredInReview: 0,
+        isReviewMode: true
+      };
+      currentView = 'quiz';
+      render();
+    }
+
+    function handleAnswer(userAnswer, isGiveUp = false) {
+      if (session.answered) return;
+      const q = session.questions[session.index];
+      const isCorrect = !isGiveUp && (userAnswer === q.answer);
+
+      session.answered = true;
+      session.selectedOption = userAnswer;
+
+      // 統計更新
+      appState.todaySolved += 1;
+      appState.totalSolved += 1;
+      if (appState.stats[q.subject]) {
+        appState.stats[q.subject].total += 1;
+        if (isCorrect) appState.stats[q.subject].correct += 1;
+      }
+
+      if (isCorrect) {
+        session.score += 1;
+        appState.currentCombo += 1;
+        if (appState.currentCombo > appState.bestCombo) {
+          appState.bestCombo = appState.currentCombo;
+        }
+        if (session.isReviewMode) {
+          if (removeFromWeakList(q.id)) {
+            session.masteredInReview += 1;
+          }
+        }
+      } else {
+        appState.currentCombo = 0;
+        session.missedInSession.push(q);
+        addToWeakList(q);
+      }
+
+      saveState();
+      updateHeaderCombo();
+      render();
+    }
+
+    function nextQuestion() {
+      if (session.index + 1 < session.questions.length) {
+        session.index += 1;
+        session.answered = false;
+        session.showHint = false;
+        session.selectedOption = null;
+        session.reorderPicked = [];
+        render();
+      } else {
+        currentView = 'summary';
+        render();
+        if (session.score >= Math.ceil(session.questions.length * 0.6)) {
+          launchConfetti();
+        }
+      }
+    }
+
+    function goHome() {
+      currentView = 'home';
+      render();
+    }
+
+    function openSubjectMenu(subject) {
+      activeSubject = subject;
+      currentView = 'menu';
+      render();
+    }
+
+    function setSessionLength(len) {
+      appState.sessionLength = len;
+      saveState();
+      render();
+    }
+
+    function resetAllData() {
+      openModal(
+        '学習データをリセットしますか？',
+        'これまでの解答数・正答率・苦手復習リストがすべて消去されます。',
+        () => {
+          appState = structuredClone(defaultState);
+          saveState();
+          applyTheme();
+          updateHeaderCombo();
+          showToast('学習データをリセットしました');
+          goHome();
+        }
+      );
+    }
+
+    // =========================================================================
+    // 7. 簡易計算メモ（HTML5 Canvas）
+    // =========================================================================
+    let padOpen = false;
+    let padColor = '#4f46e5';
+    let padEraser = false;
+    let padHistory = [];
+    let isDrawing = false;
+
+    function toggleScratchpad() {
+      padOpen = !padOpen;
+      const wrap = document.getElementById('scratchpad-wrap');
+      const btn = document.getElementById('scratchpad-toggle-btn');
+      if (!wrap) return;
+      if (padOpen) {
+        wrap.classList.remove('hidden');
+        btn.innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5"></i>計算メモを閉じる';
+        initScratchpadCanvas();
+      } else {
+        wrap.classList.add('hidden');
+        btn.innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5"></i>計算メモを開く';
+      }
+    }
+
+    function initScratchpadCanvas() {
+      const canvas = document.getElementById('scratchpad-canvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = 200 * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      padHistory = [];
+
+      const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - r.left, y: clientY - r.top };
+      };
+
+      const startDraw = (e) => {
+        e.preventDefault();
+        isDrawing = true;
+        padHistory.push(canvas.toDataURL());
+        if (padHistory.length > 15) padHistory.shift();
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      };
+
+      const moveDraw = (e) => {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        if (padEraser) {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = 18;
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = padColor;
+          ctx.lineWidth = 2.5;
+        }
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      };
+
+      const endDraw = () => {
+        isDrawing = false;
+      };
+
+      canvas.onmousedown = startDraw;
+      canvas.onmousemove = moveDraw;
+      window.onmouseup = endDraw;
+      canvas.ontouchstart = startDraw;
+      canvas.ontouchmove = moveDraw;
+      canvas.ontouchend = endDraw;
+    }
+
+    function setPadColor(color) {
+      padColor = color;
+      padEraser = false;
+      document.querySelectorAll('.pad-tool-btn').forEach(b => b.classList.remove('ring-2', 'ring-indigo-500'));
+      const active = document.querySelector(`[data-pad-color="${color}"]`);
+      if (active) active.classList.add('ring-2', 'ring-indigo-500');
+    }
+
+    function setPadEraser() {
+      padEraser = true;
+      document.querySelectorAll('.pad-tool-btn').forEach(b => b.classList.remove('ring-2', 'ring-indigo-500'));
+      const active = document.getElementById('pad-eraser-btn');
+      if (active) active.classList.add('ring-2', 'ring-indigo-500');
+    }
+
+    function undoPad() {
+      const canvas = document.getElementById('scratchpad-canvas');
+      if (!canvas || padHistory.length === 0) return;
+      const img = new Image();
+      img.onload = () => {
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        ctx.restore();
+      };
+      img.src = padHistory.pop();
+    }
+
+    function clearPad() {
+      const canvas = document.getElementById('scratchpad-canvas');
+      if (!canvas) return;
+      padHistory.push(canvas.toDataURL());
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 8. 画面描画（Home / Subject Menu / Quiz / Summary）
+    // =========================================================================
+    function getAccuracy(subj) {
+      const s = appState.stats[subj];
+      if (!s || s.total === 0) return '—';
+      return `${Math.round((s.correct / s.total) * 100)}%`;
+    }
+
+    function renderHome() {
+      const goalPct = Math.min(100, Math.round((appState.todaySolved / DAILY_GOAL) * 100));
+      const weakCount = appState.weakList.length;
+
+      return `
+        <div class="space-y-5 animate-fade-in">
+          <!-- 今日のミッションカード -->
+          <section class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-700">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-1 rounded-full">
+                  <i class="fa-solid fa-bullseye"></i> 今日のミッション
+                </span>
+                <h2 class="text-lg sm:text-xl font-extrabold mt-1.5 text-slate-900 dark:text-white">
+                  ${appState.todaySolved >= DAILY_GOAL ? '🎉 今日の目標クリア！すごい！' : `あと ${DAILY_GOAL - appState.todaySolved} 問で目標クリア！`}
+                </h2>
+              </div>
+              <div class="text-right">
+                <div class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 leading-none">
+                  ${appState.todaySolved}<span class="text-sm font-bold text-slate-400">/${DAILY_GOAL}</span>
+                </div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">今日の解答数</span>
+              </div>
+            </div>
+
+            <!-- プログレスバー -->
+            <div class="w-full h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-indigo-500 to-teal-400 rounded-full transition-all duration-500" style="width: ${goalPct}%"></div>
+            </div>
+
+            <!-- ミニ統計 -->
+            <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/80 text-center">
+              <div class="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-2.5">
+                <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">累計解答</div>
+                <div class="text-base sm:text-lg font-extrabold text-slate-800 dark:text-white mt-0.5">${appState.totalSolved}<span class="text-xs font-normal ml-0.5">問</span></div>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-2.5">
+                <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">最高連続</div>
+                <div class="text-base sm:text-lg font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">${appState.bestCombo}<span class="text-xs font-normal ml-0.5">連続</span></div>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-2.5">
+                <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">1セット問題数</div>
+                <div class="flex justify-center gap-1 mt-1">
+                  <button onclick="setSessionLength(5)" class="px-2 py-0.5 rounded-md text-xs font-bold ${appState.sessionLength === 5 ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">5問</button>
+                  <button onclick="setSessionLength(10)" class="px-2 py-0.5 rounded-md text-xs font-bold ${appState.sessionLength === 10 ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">10問</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 弱点復習モード クイックボタン -->
+          <section>
+            <button onclick="startQuiz('review', 'all')" ${weakCount === 0 ? 'disabled' : ''} class="w-full text-left p-4 rounded-2xl border-2 transition-all flex items-center justify-between ${weakCount > 0 ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/70 hover:border-rose-400 cursor-pointer shadow-sm' : 'bg-slate-100 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 opacity-70 cursor-not-allowed'}">
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl ${weakCount > 0 ? 'bg-rose-500 text-white' : 'bg-slate-300 dark:bg-slate-700 text-slate-500'} flex items-center justify-center text-lg shadow-sm">
+                  <i class="fa-solid fa-rotate-right"></i>
+                </div>
+                <div>
+                  <div class="font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    弱点復習モード
+                    ${weakCount > 0 ? `<span class="px-2 py-0.5 text-xs rounded-full bg-rose-500 text-white font-bold">${weakCount}問</span>` : ''}
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                    ${weakCount > 0 ? '間違えた問題だけを集中攻略！正解するとリストから消えるよ' : 'まだ苦手リストに問題はありません。まずは科目を選ぼう！'}
+                  </p>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-slate-400"></i>
+            </button>
+          </section>
+
+          <!-- 3科目カード -->
+          <section class="space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-500 dark:text-slate-400 px-1">科目を選んでスタート</h3>
+
+            <!-- 数学 -->
+            <div onclick="openSubjectMenu('math')" class="cursor-pointer bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-md transition-all group">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-square-root-variable"></i>
+                  </div>
+                  <div>
+                    <span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 mb-1">最優先レスキュー</span>
+                    <h4 class="text-lg font-extrabold text-slate-900 dark:text-white">数学：大問1・計算レスキュー</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">正負の数・方程式・展開・√を無限練習！計算メモ付き</p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs text-slate-400">正答率</div>
+                  <div class="text-base font-extrabold text-indigo-600 dark:text-indigo-400">${getAccuracy('math')}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 英語 -->
+            <div onclick="openSubjectMenu('english')" class="cursor-pointer bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-700 hover:border-teal-400 dark:hover:border-teal-500 hover:shadow-md transition-all group">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-900/50 text-teal-600 dark:text-teal-400 flex items-center justify-center text-xl group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-language"></i>
+                  </div>
+                  <div>
+                    <span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 mb-1">最優先レスキュー</span>
+                    <h4 class="text-lg font-extrabold text-slate-900 dark:text-white">英語：単語・文法・並び替え</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">頻出単語・不規則動詞・基礎文法・並び替え（音声付き）</p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs text-slate-400">正答率</div>
+                  <div class="text-base font-extrabold text-teal-600 dark:text-teal-400">${getAccuracy('english')}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 国語 -->
+            <div onclick="openSubjectMenu('japanese')" class="cursor-pointer bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-500 hover:shadow-md transition-all group">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-book-open"></i>
+                  </div>
+                  <div>
+                    <span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 mb-1">得点源キープ</span>
+                    <h4 class="text-lg font-extrabold text-slate-900 dark:text-white">国語：漢字・語句・古文基礎</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">入試頻出の漢字の読み・四字熟語・歴史的仮名遣い</p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs text-slate-400">正答率</div>
+                  <div class="text-base font-extrabold text-amber-600 dark:text-amber-400">${getAccuracy('japanese')}</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- リセットリンク -->
+          <div class="text-center pt-4">
+            <button onclick="resetAllData()" class="text-xs text-slate-400 hover:text-rose-500 underline transition">学習データをリセットする</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMenu() {
+      const menus = {
+        math: {
+          title: '数学：大問1・計算レスキュー',
+          subtitle: '入試で一番点が伸びる計算問題を自動生成で無限に練習できます！',
+          accent: 'indigo',
+          items: [
+            { id: 'mix', name: '大問1ミックス（おすすめ！）', desc: '全単元からランダム出題。本番のウォーミングアップに最適', badge: '総合' },
+            { id: 'signed', name: '正負の数の計算（中1）', desc: '加減乗除・カッコ・累乗。符号ミスをゼロにしよう' },
+            { id: 'linear', name: '一次方程式（中1）', desc: '移項・カッコの基本。必ずきれいな整数解になります' },
+            { id: 'system', name: '連立方程式（中2）', desc: '加減法でスッキリ解ける入試定番パターン' },
+            { id: 'poly', name: '展開・因数分解（中3）', desc: '乗法公式のスピード定着に！' },
+            { id: 'sqrt', name: '平方根の計算（中3）', desc: '√の簡単化・たし算・ひき算・かけ算' }
+          ]
+        },
+        english: {
+          title: '英語：単語・文法・並び替え',
+          subtitle: '音声を聞きながら、中1〜中3の必須基礎を一気に固めよう！',
+          accent: 'teal',
+          items: [
+            { id: 'vocab', name: '頻出英単語（20問）', desc: '長文でも毎回出てくる超重要単語を厳選' },
+            { id: 'irregular', name: '不規則動詞マスター（15問）', desc: '過去形・過去分詞をリズムよく覚えよう' },
+            { id: 'grammar', name: '基礎文法4択（20問）', desc: '三単現・過去・未来・不定詞・受動態・現在完了・比較・関係代名詞' },
+            { id: 'reorder', name: '基本文の並び替え（12問）', desc: '単語ブロックをタップして英語の語順を体で覚える！', badge: 'おすすめ' }
+          ]
+        },
+        japanese: {
+          title: '国語：漢字・語句・古文基礎',
+          subtitle: '確実に取れる知識問題で安定した得点源をキープしよう！',
+          accent: 'amber',
+          items: [
+            { id: 'kanji', name: '入試頻出の漢字の読み（12問）', desc: '説明文・小説でよく出る重要漢字' },
+            { id: 'idiom', name: '重要語句・四字熟語・慣用句（10問）', desc: '意味までしっかり確認して得点アップ' },
+            { id: 'kobun', name: '古文の基礎（10問）', desc: '歴史的仮名遣い・超頻出の基本古語' }
+          ]
+        }
+      };
+
+      const m = menus[activeSubject];
+      return `
+        <div class="space-y-4 animate-fade-in">
+          <button onclick="goHome()" class="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition">
+            <i class="fa-solid fa-arrow-left"></i> ホームに戻る
+          </button>
+
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">${m.title}</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">${m.subtitle}</p>
+          </div>
+
+          <div class="space-y-2.5">
+            ${m.items.map(item => `
+              <button onclick="startQuiz('${activeSubject}', '${item.id}')" class="w-full text-left bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/70 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm transition flex items-center justify-between gap-3 group">
+                <div>
+                  <div class="font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    ${item.name}
+                    ${item.badge ? `<span class="px-2 py-0.5 text-[10px] rounded-full bg-indigo-600 text-white font-bold">${item.badge}</span>` : ''}
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${item.desc}</p>
+                </div>
+                <div class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-400 group-hover:bg-indigo-600 group-hover:text-white transition shrink-0">
+                  <i class="fa-solid fa-play text-xs"></i>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // 並び替え問題のタップ操作
+    function pickReorderWord(idx) {
+      if (session.answered) return;
+      if (!session.reorderPicked.includes(idx)) {
+        session.reorderPicked.push(idx);
+        render();
+      }
+    }
+    function unpickReorderWord(pos) {
+      if (session.answered) return;
+      session.reorderPicked.splice(pos, 1);
+      render();
+    }
+    function submitReorderAnswer() {
+      const q = session.questions[session.index];
+      const built = session.reorderPicked.map(i => q.words[i]).join(' ');
+      handleAnswer(built, false);
+    }
+
+    function renderQuiz() {
+      const q = session.questions[session.index];
+      const total = session.questions.length;
+      const pct = Math.round(((session.index + (session.answered ? 1 : 0)) / total) * 100);
+      const isCorrect = session.answered && session.selectedOption === q.answer;
+
+      const praiseList = ['ナイス！その調子！', '完璧！バッチリ解けたね！', '素晴らしい！基礎が身についてきたよ！', '正解！この調子でいこう！'];
+      const praise = praiseList[session.index % praiseList.length];
+
+      // 選択肢エリアのHTML
+      let answerAreaHtml = '';
+      if (q.type === 'choice') {
+        answerAreaHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+            ${q.options.map((opt, idx) => {
+              let cls = 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 text-slate-800 dark:text-slate-100';
+              let icon = '';
+              if (session.answered) {
+                if (opt === q.answer) {
+                  cls = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200 ring-2 ring-emerald-500/30';
+                  icon = '<i class="fa-solid fa-circle-check text-emerald-500"></i>';
+                } else if (opt === session.selectedOption) {
+                  cls = 'bg-rose-50 dark:bg-rose-950/50 border-rose-400 text-rose-800 dark:text-rose-200 animate-shake';
+                  icon = '<i class="fa-solid fa-circle-xmark text-rose-500"></i>';
+                } else {
+                  cls = 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60 text-slate-400 opacity-60';
+                }
+              }
+              const safeOpt = opt.replace(/'/g, "\\'");
+              return `
+                <button onclick="handleAnswer('${safeOpt}', false)" ${session.answered ? 'disabled' : ''} class="p-4 rounded-2xl border-2 font-bold text-left text-base sm:text-lg transition-all flex items-center justify-between gap-2 ${cls}">
+                  <span class="font-math">${opt}</span>
+                  ${icon}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'reorder') {
+        const builtWords = session.reorderPicked.map((wordIdx, pos) => `
+          <button onclick="unpickReorderWord(${pos})" ${session.answered ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-sm sm:text-base shadow-sm hover:bg-indigo-700 transition animate-pop">
+            ${q.words[wordIdx]}
+          </button>
+        `).join('');
+
+        const poolWords = q.words.map((w, idx) => {
+          const used = session.reorderPicked.includes(idx);
+          return `
+            <button onclick="pickReorderWord(${idx})" ${used || session.answered ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl border-2 font-bold text-sm sm:text-base transition ${used ? 'bg-slate-100 dark:bg-slate-800 border-dashed border-slate-300 dark:border-slate-700 text-transparent select-none' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-600 hover:border-indigo-400 text-slate-800 dark:text-white shadow-sm'}">
+              ${w}
+            </button>
+          `;
+        }).join('');
+
+        const allPicked = session.reorderPicked.length === q.words.length;
+        answerAreaHtml = `
+          <div class="mt-5 space-y-4">
+            <!-- 解答スロット -->
+            <div class="min-h-[64px] p-3 rounded-2xl bg-slate-100 dark:bg-slate-900/70 border-2 ${session.answered ? (isCorrect ? 'border-emerald-500' : 'border-rose-400') : 'border-slate-200 dark:border-slate-700'} flex flex-wrap gap-2 items-center">
+              ${builtWords || '<span class="text-xs text-slate-400">下の単語をタップして文を作ろう（タップで戻せます）</span>'}
+            </div>
+            <!-- 単語プール -->
+            <div class="flex flex-wrap gap-2 justify-center">
+              ${poolWords}
+            </div>
+            ${!session.answered ? `
+              <button onclick="submitReorderAnswer()" ${!allPicked ? 'disabled' : ''} class="w-full py-3.5 rounded-2xl font-extrabold text-base transition ${allPicked ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-md' : 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'}">
+                これで解答する！
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4 animate-fade-in">
+          <!-- 上部ナビ & 進捗バー -->
+          <div class="flex items-center justify-between gap-3">
+            <button onclick="goHome()" class="text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white flex items-center gap-1">
+              <i class="fa-solid fa-xmark"></i> やめる
+            </button>
+            <div class="flex-1 h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+            <span class="text-xs sm:text-sm font-extrabold text-slate-600 dark:text-slate-300">${session.index + 1} / ${total}</span>
+          </div>
+
+          <!-- 問題カード -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                ${session.isReviewMode ? '<i class="fa-solid fa-rotate-right text-rose-500"></i> 弱点復習：' : ''}${q.category}
+              </span>
+              ${q.audioText ? `
+                <button onclick="speakEnglish('${q.audioText.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:bg-teal-100 text-xs font-bold transition">
+                  <i class="fa-solid fa-volume-high"></i> 音声を聞く
+                </button>
+              ` : ''}
+            </div>
+
+            <!-- 問題文 -->
+            <div class="text-slate-800 dark:text-slate-100 text-center py-2">
+              ${q.prompt}
+            </div>
+
+            <!-- 数学用：簡易計算メモトグル -->
+            ${q.subject === 'math' ? `
+              <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/70">
+                <button id="scratchpad-toggle-btn" onclick="toggleScratchpad()" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition">
+                  <i class="fa-solid fa-pen-to-square mr-1.5"></i>${padOpen ? '計算メモを閉じる' : '計算メモを開く'}
+                </button>
+                <div id="scratchpad-wrap" class="${padOpen ? '' : 'hidden'} mt-3 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                      <button data-pad-color="#4f46e5" onclick="setPadColor('#4f46e5')" class="pad-tool-btn w-7 h-7 rounded-full bg-indigo-600 ${!padEraser && padColor === '#4f46e5' ? 'ring-2 ring-indigo-500' : ''}"></button>
+                      <button data-pad-color="#e11d48" onclick="setPadColor('#e11d48')" class="pad-tool-btn w-7 h-7 rounded-full bg-rose-600 ${!padEraser && padColor === '#e11d48' ? 'ring-2 ring-indigo-500' : ''}"></button>
+                      <button data-pad-color="#0f172a" onclick="setPadColor('#0f172a')" class="pad-tool-btn w-7 h-7 rounded-full bg-slate-900 border border-slate-400 ${!padEraser && padColor === '#0f172a' ? 'ring-2 ring-indigo-500' : ''}"></button>
+                      <button id="pad-eraser-btn" onclick="setPadEraser()" class="pad-tool-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-200 ${padEraser ? 'ring-2 ring-indigo-500' : ''}">
+                        <i class="fa-solid fa-eraser"></i>
+                      </button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="undoPad()" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-200">戻す</button>
+                      <button onclick="clearPad()" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-bold text-rose-600 dark:text-rose-400">全消去</button>
+                    </div>
+                  </div>
+                  <div class="w-full h-[200px] rounded-xl bg-amber-50/70 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 overflow-hidden">
+                    <canvas id="scratchpad-canvas" class="w-full h-full"></canvas>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- 選択肢 or 並び替え -->
+            ${answerAreaHtml}
+
+            <!-- 解答前サポートボタン（ヒント / わからない） -->
+            ${!session.answered ? `
+              <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <button onclick="session.showHint = !session.showHint; render();" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 text-xs sm:text-sm font-bold transition">
+                  <i class="fa-regular fa-lightbulb"></i> ヒントを見る
+                </button>
+                <button onclick="handleAnswer(null, true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 text-xs sm:text-sm font-bold transition">
+                  <i class="fa-regular fa-circle-question"></i> わからない（解説を見る）
+                </button>
+              </div>
+              ${session.showHint ? `
+                <div class="mt-3 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed animate-fade-in">
+                  <strong>💡 ヒント：</strong> ${q.hint}
+                </div>
+              ` : ''}
+            ` : ''}
+          </div>
+
+          <!-- 解答後のフィードバック & 解説カード -->
+          ${session.answered ? `
+            <div class="rounded-2xl p-5 border-2 shadow-sm animate-pop ${isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700' : 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700'}">
+              <div class="flex items-center gap-2.5 mb-2">
+                <i class="fa-solid ${isCorrect ? 'fa-circle-check text-emerald-500' : 'fa-book-open text-rose-500'} text-xl"></i>
+                <h3 class="text-base sm:text-lg font-extrabold ${isCorrect ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}">
+                  ${isCorrect ? praise : '大丈夫！解説を読んで次に活かそう'}
+                </h3>
+              </div>
+              ${!isCorrect ? `
+                <div class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">
+                  正解： <span class="text-emerald-700 dark:text-emerald-400 font-math">${q.answer}</span>
+                </div>
+              ` : ''}
+              <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed bg-white/80 dark:bg-slate-900/50 p-3.5 rounded-xl">
+                <div class="font-bold text-slate-500 dark:text-slate-400 text-xs mb-1">【わかりやすい解説】</div>
+                ${q.explanation}
+              </div>
+              ${!isCorrect ? `
+                <p class="text-[11px] text-rose-600 dark:text-rose-300 mt-2 font-medium">
+                  <i class="fa-solid fa-bookmark mr-1"></i>自動で「弱点復習リスト」に追加しました
+                </p>
+              ` : (session.isReviewMode ? `
+                <p class="text-[11px] text-emerald-700 dark:text-emerald-300 mt-2 font-medium">
+                  <i class="fa-solid fa-check mr-1"></i>弱点克服！復習リストからクリアしました
+                </p>
+              ` : '')}
+
+              <button onclick="nextQuestion()" class="w-full mt-4 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base shadow-md transition flex items-center justify-center gap-2">
+                ${session.index + 1 < total ? '次の問題へ <i class="fa-solid fa-arrow-right"></i>' : '結果を見る <i class="fa-solid fa-flag-checkered"></i>'}
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderSummary() {
+      const total = session.questions.length;
+      const pct = Math.round((session.score / total) * 100);
+      let msg = 'よく頑張ったね！間違えた問題をもう一度見ると一気に定着するよ。';
+      if (pct === 100) msg = '全問正解！！完璧すぎる！この調子で合格へ突き進もう！';
+      else if (pct >= 80) msg = 'すばらしい結果！基礎力が確実にアップしているよ！';
+      else if (pct >= 60) msg = 'いい感じ！あと少しでパーフェクトだよ！';
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 text-center shadow-sm border border-slate-200 dark:border-slate-700">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 to-teal-400 text-white flex items-center justify-center text-3xl shadow-md mb-4">
+              <i class="fa-solid ${pct >= 80 ? 'fa-trophy' : 'fa-star'}"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">セット完了！お疲れさま！</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-2">${msg}</p>
+
+            <div class="my-6 py-4 px-6 rounded-2xl bg-slate-50 dark:bg-slate-900/60 inline-block">
+              <div class="text-xs text-slate-500 dark:text-slate-400 font-bold">今回のスコア</div>
+              <div class="text-4xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">
+                ${session.score} <span class="text-xl text-slate-400">/ ${total} 問</span>
+              </div>
+              <div class="text-xs font-bold text-teal-600 dark:text-teal-400 mt-1">正答率 ${pct}%</div>
+            </div>
+
+            ${session.masteredInReview > 0 ? `
+              <div class="mb-5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-sm font-bold">
+                🎉 今回の復習で ${session.masteredInReview} 問の弱点を克服しました！
+              </div>
+            ` : ''}
+
+            <div class="space-y-2.5 max-w-sm mx-auto">
+              ${session.missedInSession.length > 0 ? `
+                <button onclick="startMissedOnlySession()" class="w-full py-3.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm sm:text-base shadow-sm transition">
+                  <i class="fa-solid fa-rotate-right mr-1.5"></i>間違えた ${session.missedInSession.length} 問だけ復習する
+                </button>
+              ` : ''}
+              ${activeSubject !== 'review' ? `
+                <button onclick="startQuiz('${activeSubject}', '${activeCategory}')" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-sm transition">
+                  <i class="fa-solid fa-bolt mr-1.5"></i>もう1セット挑戦する！
+                </button>
+              ` : ''}
+              <button onclick="goHome()" class="w-full py-3 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-sm transition">
+                ホームに戻る
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById('app-root');
+      if (currentView === 'home') root.innerHTML = renderHome();
+      else if (currentView === 'menu') root.innerHTML = renderMenu();
+      else if (currentView === 'quiz') {
+        root.innerHTML = renderQuiz();
+        if (padOpen && session.questions[session.index]?.subject === 'math') {
+          initScratchpadCanvas();
+        }
+      }
+      else if (currentView === 'summary') root.innerHTML = renderSummary();
+    }
+
+    // 初期化
+    applyTheme();
+    updateHeaderCombo();
+    render();
+  </script>
+<script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
